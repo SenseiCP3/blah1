@@ -1,13 +1,15 @@
-import { useMemo, useState } from 'react';
+import { useMemo } from 'react';
+import { useSearchParams } from 'react-router-dom';
 import { Box, Paper, Stack, Typography } from '@mui/material';
 import Header from './components/Header';
 import StatCard from './components/StatCard';
 import CaseFilters from './components/CaseFilters';
 import CaseTable from './components/CaseTable';
-import { CASE_RECORDS } from './data/caseRecords';
+import { useCases } from './store/caseStore';
 import {
   countCasesByCategory,
   filterCasesByCategory,
+  isCaseCategory,
   type CaseCategory,
 } from './data/caseCategories';
 
@@ -17,15 +19,21 @@ const CURRENT_USER = {
 };
 
 function App() {
-  const [category, setCategory] = useState<CaseCategory>('awaitingReview');
+  // The selected card lives in the URL so it survives opening and closing a ticket.
+  const [searchParams, setSearchParams] = useSearchParams();
+  const categoryParam = searchParams.get('category');
+  const category: CaseCategory = isCaseCategory(categoryParam) ? categoryParam : 'awaitingReview';
+  const setCategory = (next: CaseCategory) => setSearchParams({ category: next }, { replace: true });
+
+  const { records } = useCases();
 
   // Counts and the table both come from the same records and category mapping,
   // so the card numbers always match the rows shown.
-  const counts = useMemo(() => countCasesByCategory(CASE_RECORDS), []);
+  const counts = useMemo(() => countCasesByCategory(records), [records]);
 
   const visibleCases = useMemo(
-    () => filterCasesByCategory(CASE_RECORDS, category),
-    [category],
+    () => filterCasesByCategory(records, category),
+    [records, category],
   );
 
   return (

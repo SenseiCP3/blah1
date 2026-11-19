@@ -1,4 +1,6 @@
+import { useMemo } from 'react';
 import { DataGrid, type GridColDef } from '@mui/x-data-grid';
+import { Link as RouterLink, useLocation } from 'react-router-dom';
 import { Link, Stack, Typography } from '@mui/material';
 import type { CaseRecordType } from '../types/caseRecord';
 import { RESHIP_STATUS, RESHIP_TYPE } from '../types/caseRecord';
@@ -6,7 +8,9 @@ import { formatLastUpdate, formatMonthDay, formatMonthDayYear, parseCalendarDate
 
 type CaseRow = CaseRecordType & { id: number };
 
-const columns: GridColDef<CaseRow>[] = [
+// returnPath is passed to the ticket so "Close" goes back to this same view.
+function buildColumns(returnPath: string): GridColDef<CaseRow>[] {
+  return [
   {
     field: 'origOrderNum',
     headerName: 'Original Order #',
@@ -19,8 +23,13 @@ const columns: GridColDef<CaseRow>[] = [
     flex: 1,
     minWidth: 130,
     renderCell: (params) => (
-      // Dummy detail route; the detail page will be built next.
-      <Link href={`/cases/${params.row.reshipOrderNum}`}>{params.row.reshipOrderNum}</Link>
+      <Link
+        component={RouterLink}
+        to={`/cases/${params.row.reshipOrderNum}`}
+        state={{ from: returnPath }}
+      >
+        {params.row.reshipOrderNum}
+      </Link>
     ),
   },
   {
@@ -93,13 +102,17 @@ const columns: GridColDef<CaseRow>[] = [
     valueGetter: (_value, row) => new Date(row.lastUpdateDate),
     renderCell: (params) => formatLastUpdate(params.row.lastUpdateDate),
   },
-];
+  ];
+}
 
 interface CaseTableProps {
   records: readonly CaseRecordType[];
 }
 
 export default function CaseTable({ records }: CaseTableProps) {
+  const location = useLocation();
+  const returnPath = location.pathname + location.search;
+  const columns = useMemo(() => buildColumns(returnPath), [returnPath]);
   const rows: CaseRow[] = records.map((record, index) => ({ ...record, id: index }));
 
   return (

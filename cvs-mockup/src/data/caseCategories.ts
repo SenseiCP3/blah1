@@ -9,6 +9,10 @@ export const CATEGORY_STATUSES: Record<CaseCategory, readonly caseStatusTypeEnum
   resolved: ['RA', 'RD'],
 };
 
+export function isCaseCategory(value: string | null): value is CaseCategory {
+  return value === 'awaitingReview' || value === 'followUp' || value === 'resolved';
+}
+
 export function countCasesByCategory(
   records: readonly CaseRecordType[],
 ): Record<CaseCategory, number> {
