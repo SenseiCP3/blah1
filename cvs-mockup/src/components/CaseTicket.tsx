@@ -1,8 +1,14 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { useLocation, useNavigate, useParams } from 'react-router-dom';
 import {
   Box,
   Button,
+  Chip,
+  Dialog,
+  DialogActions,
+  DialogContent,
+  DialogContentText,
+  DialogTitle,
   Paper,
   Stack,
   Tab,
@@ -19,6 +25,14 @@ import { CASE_STATUS, type CaseRecordType, type caseStatusTypeEnum } from '../ty
 import { NAVY } from '../theme';
 
 const MOVE_TO_OPTIONS: readonly caseStatusTypeEnum[] = ['RA', 'RD', 'FU'];
+
+// Background colour for the status bubble.
+const CASE_STATUS_COLORS: Record<caseStatusTypeEnum, string> = {
+  AR: '#FFF9C4', // light yellow
+  FU: '#F8BBD0', // pink
+  RD: '#FFCDD2', // light red
+  RA: '#C8E6C9', // light green
+};
 
 const TABS = ['Order Facts', 'RCS Operations Update', 'Pharmacist Update'] as const;
 
@@ -60,7 +74,7 @@ export default function CaseTicket() {
   const closeTicket = () => navigate(returnTo);
 
   return (
-    <Box sx={{ minHeight: '100vh', display: 'flex', flexDirection: 'column' }}>
+    <Box sx={{ height: '100vh', display: 'flex', flexDirection: 'column', overflow: 'hidden' }}>
       <Header userName={CURRENT_USER.name} userRole={CURRENT_USER.role} />
 
       {record ? (
@@ -85,16 +99,29 @@ interface CaseTicketViewProps {
 }
 
 function CaseTicketView({ record, onClose }: CaseTicketViewProps) {
-  const { updateCase } = useCases();
+  const { updateCase, markSeen, setUnsavedChanges } = useCases();
   const [draft, setDraft] = useState<Draft>({});
   const [savedAt, setSavedAt] = useState<Date | null>(null);
   const [activeTab, setActiveTab] = useState(0);
+  const [confirmingClose, setConfirmingClose] = useState(false);
 
   // Only fields whose draft value differs from the saved record count as changes.
   const changedKeys = (Object.keys(draft) as (keyof CaseRecordType)[]).filter(
     (key) => draft[key] !== record[key],
   );
   const unsavedCount = changedKeys.length;
+
+  // Add this case to the recent list when its ticket is opened.
+  useEffect(() => {
+    markSeen(record.reshipOrderNum);
+  }, [record.reshipOrderNum, markSeen]);
+
+  // Let the navigation bar know when there are unsaved edits.
+  useEffect(() => {
+    setUnsavedChanges(unsavedCount > 0);
+  }, [unsavedCount, setUnsavedChanges]);
+
+  useEffect(() => () => setUnsavedChanges(false), [setUnsavedChanges]);
 
   // Saved record with unsaved edits applied; what the tabs display and edit.
   const current: CaseRecordType = { ...record, ...draft };
@@ -127,6 +154,15 @@ function CaseTicketView({ record, onClose }: CaseTicketViewProps) {
     setSavedAt(new Date());
   };
 
+  // Closing with unsaved edits asks first; with nothing pending it closes straight away.
+  const handleClose = () => {
+    if (unsavedCount > 0) {
+      setConfirmingClose(true);
+    } else {
+      onClose();
+    }
+  };
+
   const changesText =
     unsavedCount > 0
       ? `${unsavedCount} unsaved ${unsavedCount === 1 ? 'change' : 'changes'}`
@@ -137,7 +173,7 @@ function CaseTicketView({ record, onClose }: CaseTicketViewProps) {
   return (
     <Paper
       variant="outlined"
-      sx={{ m: 3, p: 3, flex: 1, display: 'flex', flexDirection: 'column', gap: 2, boxSizing: 'border-box' }}
+      sx={{ m: 3, p: 3, flex: 1, minHeight: 0, display: 'flex', flexDirection: 'column', gap: 2, boxSizing: 'border-box' }}
     >
       {/* Header */}
       <Box>
@@ -150,9 +186,21 @@ function CaseTicketView({ record, onClose }: CaseTicketViewProps) {
       </Box>
 
       {/* Current case status */}
-      <Typography variant="body1">
-        <strong>Status:</strong> {CASE_STATUS[record.caseStatus]}
-      </Typography>
+      <Stack direction="row" spacing={1} sx={{ alignItems: 'center' }}>
+        <Typography variant="body1">
+          <strong>Status:</strong>
+        </Typography>
+        <Chip
+          label={CASE_STATUS[record.caseStatus]}
+          size="medium"
+          sx={{
+            bgcolor: CASE_STATUS_COLORS[record.caseStatus],
+            color: 'text.primary',
+            fontWeight: 600,
+            borderRadius: 999,
+          }}
+        />
+      </Stack>
 
       {/* Move to */}
       <Stack direction="row" spacing={2} sx={{ alignItems: 'center', flexWrap: 'wrap' }}>
@@ -194,7 +242,19 @@ function CaseTicketView({ record, onClose }: CaseTicketViewProps) {
       <Stack
         direction="row"
         spacing={2}
-        sx={{ alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', pt: 1, borderTop: 1, borderColor: 'divider' }}
+        sx={{
+          alignItems: 'center',
+          justifyContent: 'space-between',
+          flexWrap: 'wrap',
+          pt: 1,
+          borderTop: 1,
+          borderColor: 'divider',
+          // Pinned to the bottom of the viewport while the rest of the ticket scrolls.
+          position: 'sticky',
+          bottom: 0,
+          zIndex: 1,
+          bgcolor: 'background.paper',
+        }}
       >
         <Stack direction="row" spacing={3} sx={{ alignItems: 'center' }}>
           <Typography variant="body2">{changesText}</Typography>
@@ -204,7 +264,7 @@ function CaseTicketView({ record, onClose }: CaseTicketViewProps) {
         </Stack>
 
         <Stack direction="row" spacing={1}>
-          <Button variant="outlined" onClick={onClose}>
+          <Button variant="outlined" onClick={handleClose}>
             Close
           </Button>
           <Button variant="contained" onClick={handleSave} disabled={unsavedCount === 0}>
@@ -212,6 +272,22 @@ function CaseTicketView({ record, onClose }: CaseTicketViewProps) {
           </Button>
         </Stack>
       </Stack>
+
+      <Dialog open={confirmingClose} onClose={() => setConfirmingClose(false)}>
+        <DialogTitle>Discard unsaved changes?</DialogTitle>
+        <DialogContent>
+          <DialogContentText>
+            This case has {unsavedCount} unsaved {unsavedCount === 1 ? 'change' : 'changes'}. Closing
+            the ticket will discard them.
+          </DialogContentText>
+        </DialogContent>
+        <DialogActions>
+          <Button onClick={() => setConfirmingClose(false)}>Stay on case</Button>
+          <Button color="error" onClick={onClose}>
+            Discard and close
+          </Button>
+        </DialogActions>
+      </Dialog>
     </Paper>
   );
 }

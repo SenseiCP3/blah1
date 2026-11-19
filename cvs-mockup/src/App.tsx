@@ -1,4 +1,4 @@
-import { useMemo } from 'react';
+import { useMemo, useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import { Box, Paper, Stack, Typography } from '@mui/material';
 import Header from './components/Header';
@@ -12,6 +12,7 @@ import {
   isCaseCategory,
   type CaseCategory,
 } from './data/caseCategories';
+import { EMPTY_TEXT_FILTERS, filterCasesByText, type CaseTextFilters } from './utils/caseSearch';
 
 const CURRENT_USER = {
   name: 'Curtis To',
@@ -31,9 +32,12 @@ function App() {
   // so the card numbers always match the rows shown.
   const counts = useMemo(() => countCasesByCategory(records), [records]);
 
+  const [textFilters, setTextFilters] = useState<CaseTextFilters>(EMPTY_TEXT_FILTERS);
+
+  // The table shows the selected category narrowed by the patient / order filters.
   const visibleCases = useMemo(
-    () => filterCasesByCategory(records, category),
-    [records, category],
+    () => filterCasesByText(filterCasesByCategory(records, category), textFilters),
+    [records, category, textFilters],
   );
 
   return (
@@ -72,7 +76,7 @@ function App() {
       </Box>
 
       <Box component="section" sx={{ px: 3, flex: '0 0 auto', height: '10vh', minHeight: 'fit-content', boxSizing: 'border-box' }}>
-        <CaseFilters />
+        <CaseFilters values={textFilters} onChange={setTextFilters} />
       </Box>
 
       <Box component="section" sx={{ p: 3, height: '50vh', boxSizing: 'border-box', flex: '0 0 auto' }}>

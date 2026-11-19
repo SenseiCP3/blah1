@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import { Button, MenuItem, Paper, Stack, TextField, Typography } from '@mui/material';
+import type { CaseTextFilters } from '../utils/caseSearch';
 
 const STATUS_OPTIONS = ['All Statuses', 'Awaiting', 'Approved', 'Denied', 'Follow-Up'] as const;
 type StatusOption = (typeof STATUS_OPTIONS)[number];
@@ -23,14 +24,17 @@ function FilterField({
   );
 }
 
-export default function CaseFilters() {
-  const [patientName, setPatientName] = useState('');
-  const [orderNumber, setOrderNumber] = useState('');
+interface CaseFiltersProps {
+  values: CaseTextFilters;
+  onChange: (values: CaseTextFilters) => void;
+}
+
+export default function CaseFilters({ values, onChange }: CaseFiltersProps) {
+  // Reship status is not wired to the table yet; it only shows the selection.
   const [status, setStatus] = useState<StatusOption>(DEFAULT_STATUS);
 
   const handleClearAll = () => {
-    setPatientName('');
-    setOrderNumber('');
+    onChange({ patientName: '', orderNumber: '' });
     setStatus(DEFAULT_STATUS);
   };
 
@@ -41,8 +45,8 @@ export default function CaseFilters() {
           <TextField
             size="small"
             placeholder="Search by patient name"
-            value={patientName}
-            onChange={(e) => setPatientName(e.target.value)}
+            value={values.patientName}
+            onChange={(e) => onChange({ ...values, patientName: e.target.value })}
             slotProps={{ htmlInput: { 'aria-label': 'Patient Name' } }}
           />
         </FilterField>
@@ -51,8 +55,8 @@ export default function CaseFilters() {
           <TextField
             size="small"
             placeholder="Order #"
-            value={orderNumber}
-            onChange={(e) => setOrderNumber(e.target.value)}
+            value={values.orderNumber}
+            onChange={(e) => onChange({ ...values, orderNumber: e.target.value })}
             slotProps={{ htmlInput: { 'aria-label': 'Order Number' } }}
           />
         </FilterField>
