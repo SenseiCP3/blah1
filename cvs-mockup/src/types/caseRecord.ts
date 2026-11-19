@@ -25,6 +25,12 @@ export const CASE_STATUS = {
 } as const;
 export type caseStatusTypeEnum = keyof typeof CASE_STATUS;
 
+export const TRACKING_INFO = {
+  RGM: 'RGM',
+  BLAH: 'BLAH',
+} as const;
+export type trackingInfoEnum = keyof typeof TRACKING_INFO;
+
 export interface CaseRecordType {
   receivedDateTime: string;
   origOrderNum: string;
@@ -49,4 +55,20 @@ export interface CaseRecordType {
   reshipDateTime: string;
   lastUpdateDate: string;
   caseStatus: caseStatusTypeEnum;
+
+  // RCS Operations Update tab
+  trackingInfo: trackingInfoEnum;
+  carrierDeemedLossDate: string | null; // "YYYY-MM-DD", only for LIT (reshipType RL) cases
+  rootCauseCmkError: string | null;
+  cmbeCode: string | null;
+  policeReport: boolean;
+  packetInfo: string | null;
+  shortNote: string | null;
+  longNote: string | null;
+
+  // Pharmacist Update tab
+  deaNumber: string;
+  deaForm: boolean;
+  draftStatus: boolean; // true = "Required", false = "Not Required"
+  rphTrackingNumber: string | null;
 }

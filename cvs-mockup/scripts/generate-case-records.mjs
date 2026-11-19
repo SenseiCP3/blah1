@@ -44,6 +44,17 @@ const C2_DRUG_PREFIXES = [
   'HYDROCODONE', 'AMPHET', 'METHYLPHENIDATE', 'METHAMPHETAMINE',
 ];
 
+const TRACKING_INFO_VALUES = ['RGM', 'BLAH'];
+const ROOT_CAUSE_SAMPLES = ['CMK label mismatch', 'Wrong NDC keyed', 'Dispensing error at fill', 'Packaging mix-up'];
+const CMBE_CODE_SAMPLES = ['CM01', 'CM07', 'CM12', 'CM19'];
+const PACKET_INFO_SAMPLES = ['Packet mailed Nov 3', 'Awaiting member signature', 'Packet returned, resend', 'Packet complete'];
+const SHORT_NOTE_SAMPLES = ['Called member, awaiting callback.', 'Left voicemail.', 'Carrier contacted.', 'Reship approved by RPh.'];
+const LONG_NOTE_SAMPLES = [
+  'Member reports package never arrived. Carrier trace requested and reship approved pending review.',
+  'Pharmacist reviewed the dispensing record. Waiting on the DEA form before proceeding.',
+  'Shipment damaged in transit. Photos attached to the case and reship placed on hold.',
+];
+
 const RESHIP_STATUS_CODES = ['S', 'C', 'F'];
 const RESHIP_TYPE_CODES = ['RL', 'DB', 'RD', 'WA'];
 const CASE_STATUS_CODES = ['AR', 'RA', 'RD', 'FU'];
@@ -75,6 +86,7 @@ function makeRecord() {
   const lastUpdateMs = reshipMs + randInt(0, 10) * DAY;
 
   const caseStatus = pick(CASE_STATUS_CODES);
+  const reshipType = pick(RESHIP_TYPE_CODES);
   const dispensed = randInt(1, 120);
 
   let followUpDate = null;
@@ -104,10 +116,23 @@ function makeRecord() {
     drugDispensedQty: dispensed,
     drugDamagedQty: randInt(0, Math.min(dispensed, 10)),
     reshipStatus: pick(RESHIP_STATUS_CODES),
-    reshipType: pick(RESHIP_TYPE_CODES),
+    reshipType,
     reshipDateTime: isoDateTime(reshipMs),
     lastUpdateDate: isoDateTime(lastUpdateMs),
     caseStatus,
+    trackingInfo: pick(TRACKING_INFO_VALUES),
+    // Carrier date only applies to LIT (RGM Lost In Transit) cases.
+    carrierDeemedLossDate: reshipType === 'RL' ? isoDate(now - randInt(0, 30) * DAY) : null,
+    rootCauseCmkError: random() < 0.5 ? pick(ROOT_CAUSE_SAMPLES) : null,
+    cmbeCode: random() < 0.6 ? pick(CMBE_CODE_SAMPLES) : null,
+    policeReport: random() < 0.2,
+    packetInfo: random() < 0.6 ? pick(PACKET_INFO_SAMPLES) : null,
+    shortNote: random() < 0.6 ? pick(SHORT_NOTE_SAMPLES) : null,
+    longNote: random() < 0.4 ? pick(LONG_NOTE_SAMPLES) : null,
+    deaNumber: upper(2) + digits(7),
+    deaForm: random() < 0.5,
+    draftStatus: random() < 0.5,
+    rphTrackingNumber: random() < 0.6 ? digits(10) : null,
   };
 }
 

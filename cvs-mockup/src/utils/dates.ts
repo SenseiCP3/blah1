@@ -10,6 +10,17 @@ export function formatMonthDayYear(date: Date): string {
   return date.toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' });
 }
 
+// "Nov 27, 2026, 2:30 PM" in the viewer's local timezone.
+export function formatDateTime(iso: string): string {
+  return new Date(iso).toLocaleString('en-US', {
+    month: 'short',
+    day: 'numeric',
+    year: 'numeric',
+    hour: 'numeric',
+    minute: '2-digit',
+  });
+}
+
 // Parses a "YYYY-MM-DD" calendar date as local midnight, so it doesn't shift
 // to the previous day in negative-offset timezones.
 export function parseCalendarDate(ymd: string): Date {

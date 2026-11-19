@@ -8,10 +8,12 @@ import {
   Tab,
   Tabs,
   ToggleButton,
-  ToggleButtonGroup,
   Typography,
 } from '@mui/material';
 import Header from './Header';
+import OrderFactsTab from './OrderFactsTab';
+import RcsOperationsTab from './RcsOperationsTab';
+import PharmacistUpdateTab from './PharmacistUpdateTab';
 import { useCases } from '../store/caseStore';
 import { CASE_STATUS, type CaseRecordType, type caseStatusTypeEnum } from '../types/caseRecord';
 import { NAVY } from '../theme';
@@ -24,8 +26,16 @@ const TABS = ['Order Facts', 'RCS Operations Update', 'Pharmacist Update'] as co
 // used for the per-tab change counts.
 const TAB_FIELDS: Record<(typeof TABS)[number], (keyof CaseRecordType)[]> = {
   'Order Facts': [],
-  'RCS Operations Update': [],
-  'Pharmacist Update': [],
+  'RCS Operations Update': [
+    'trackingInfo',
+    'rootCauseCmkError',
+    'cmbeCode',
+    'policeReport',
+    'packetInfo',
+    'shortNote',
+    'longNote',
+  ],
+  'Pharmacist Update': ['deaForm', 'draftStatus', 'rphTrackingNumber'],
 };
 
 const CURRENT_USER = {
@@ -86,6 +96,9 @@ function CaseTicketView({ record, onClose }: CaseTicketViewProps) {
   );
   const unsavedCount = changedKeys.length;
 
+  // Saved record with unsaved edits applied; what the tabs display and edit.
+  const current: CaseRecordType = { ...record, ...draft };
+
   const pendingStatus = draft.caseStatus ?? record.caseStatus;
   const moveToValue = MOVE_TO_OPTIONS.includes(pendingStatus) ? pendingStatus : null;
 
@@ -144,13 +157,22 @@ function CaseTicketView({ record, onClose }: CaseTicketViewProps) {
       {/* Move to */}
       <Stack direction="row" spacing={2} sx={{ alignItems: 'center', flexWrap: 'wrap' }}>
         <Typography variant="subtitle2">Move to</Typography>
-        <ToggleButtonGroup exclusive value={moveToValue} onChange={handleMoveTo} size="small">
+        <Stack direction="row" spacing={1}>
           {MOVE_TO_OPTIONS.map((code) => (
-            <ToggleButton key={code} value={code}>
+            <ToggleButton
+              key={code}
+              value={code}
+              selected={moveToValue === code}
+              size="small"
+              onChange={(event, value: caseStatusTypeEnum) =>
+                handleMoveTo(event, moveToValue === value ? null : value)
+              }
+              sx={{ borderRadius: 1, px: 2 }}
+            >
               {CASE_STATUS[code]}
             </ToggleButton>
           ))}
-        </ToggleButtonGroup>
+        </Stack>
       </Stack>
 
       {/* Tabs */}
@@ -161,10 +183,10 @@ function CaseTicketView({ record, onClose }: CaseTicketViewProps) {
             return <Tab key={tab} label={updated > 0 ? `${tab} (${updated})` : tab} />;
           })}
         </Tabs>
-        <Box sx={{ p: 2, flex: 1 }}>
-          <Typography variant="body2" color="text.secondary">
-            Fields for {TABS[activeTab]} will be added next.
-          </Typography>
+        <Box sx={{ p: 2, flex: 1, overflow: 'auto' }}>
+          {activeTab === 0 && <OrderFactsTab record={current} />}
+          {activeTab === 1 && <RcsOperationsTab values={current} onChange={setField} />}
+          {activeTab === 2 && <PharmacistUpdateTab values={current} onChange={setField} />}
         </Box>
       </Paper>
 
