@@ -1,9 +1,15 @@
-import { useEffect, useState } from 'react';
+import { useMemo, useState } from 'react';
 import { Box, Paper, Stack, Typography } from '@mui/material';
 import Header from './components/Header';
 import StatCard from './components/StatCard';
 import CaseFilters from './components/CaseFilters';
-import { fetchCaseCounts, type CaseCounts } from './data/caseCounts';
+import CaseTable from './components/CaseTable';
+import { CASE_RECORDS } from './data/caseRecords';
+import {
+  countCasesByCategory,
+  filterCasesByCategory,
+  type CaseCategory,
+} from './data/caseCategories';
 
 const CURRENT_USER = {
   name: 'Curtis To',
@@ -11,17 +17,16 @@ const CURRENT_USER = {
 };
 
 function App() {
-  const [counts, setCounts] = useState<CaseCounts | null>(null);
+  const [category, setCategory] = useState<CaseCategory>('awaitingReview');
 
-  useEffect(() => {
-    let active = true;
-    fetchCaseCounts().then((data) => {
-      if (active) setCounts(data);
-    });
-    return () => {
-      active = false;
-    };
-  }, []);
+  // Counts and the table both come from the same records and category mapping,
+  // so the card numbers always match the rows shown.
+  const counts = useMemo(() => countCasesByCategory(CASE_RECORDS), []);
+
+  const visibleCases = useMemo(
+    () => filterCasesByCategory(CASE_RECORDS, category),
+    [category],
+  );
 
   return (
     // Page is 100vh: banner + stats take the top 40% (the stats section gets
@@ -31,14 +36,29 @@ function App() {
 
       <Box component="section" sx={{ flex: '1 1 0', minHeight: 'fit-content', p: 3, boxSizing: 'border-box' }}>
         <Paper variant="outlined" sx={{ p: 3, height: '100%', boxSizing: 'border-box' }}>
-          <Typography variant="overline" color="text.secondary">
-            Case Overview
+          <Typography variant="h5" component="h2" sx={{ fontWeight: 600 }}>
+            LIT Cases
           </Typography>
 
           <Stack direction={{ xs: 'column', md: 'row' }} spacing={2} sx={{ mt: 1 }}>
-            <StatCard label="Awaiting Review" count={counts?.awaitingReview ?? null} />
-            <StatCard label="30-Day Follow-up" count={counts?.followUp30Day ?? null} />
-            <StatCard label="Resolved (Past 40 Days)" count={counts?.resolvedPast40Days ?? null} />
+            <StatCard
+              label="Awaiting Review"
+              count={counts.awaitingReview}
+              selected={category === 'awaitingReview'}
+              onClick={() => setCategory('awaitingReview')}
+            />
+            <StatCard
+              label="30-Day Follow-up"
+              count={counts.followUp}
+              selected={category === 'followUp'}
+              onClick={() => setCategory('followUp')}
+            />
+            <StatCard
+              label="Resolved (Past 40 Days)"
+              count={counts.resolved}
+              selected={category === 'resolved'}
+              onClick={() => setCategory('resolved')}
+            />
           </Stack>
         </Paper>
       </Box>
@@ -47,8 +67,9 @@ function App() {
         <CaseFilters />
       </Box>
 
-      {/* Results table goes here (next step). */}
-      <Box component="section" sx={{ p: 3, height: '50vh', boxSizing: 'border-box', flex: '0 0 auto' }} />
+      <Box component="section" sx={{ p: 3, height: '50vh', boxSizing: 'border-box', flex: '0 0 auto' }}>
+        <CaseTable records={visibleCases} />
+      </Box>
     </Box>
   );
 }
