@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import { Box, Paper, Stack, Typography } from '@mui/material';
 import Header from './components/Header';
 import StatCard from './components/StatCard';
+import CaseFilters from './components/CaseFilters';
 import { fetchCaseCounts, type CaseCounts } from './data/caseCounts';
 
 const CURRENT_USER = {
@@ -23,11 +24,13 @@ function App() {
   }, []);
 
   return (
+    // Page is 100vh: banner + stats take the top 40% (the stats section gets
+    // whatever is left after the banner), filters are 10%, results are 50%.
     <Box sx={{ minHeight: '100vh', display: 'flex', flexDirection: 'column' }}>
       <Header userName={CURRENT_USER.name} userRole={CURRENT_USER.role} />
 
-      <Box component="main" sx={{ p: 3 }}>
-        <Paper variant="outlined" sx={{ p: 3 }}>
+      <Box component="section" sx={{ flex: '1 1 0', minHeight: 'fit-content', p: 3, boxSizing: 'border-box' }}>
+        <Paper variant="outlined" sx={{ p: 3, height: '100%', boxSizing: 'border-box' }}>
           <Typography variant="overline" color="text.secondary">
             Case Overview
           </Typography>
@@ -38,10 +41,14 @@ function App() {
             <StatCard label="Resolved (Past 40 Days)" count={counts?.resolvedPast40Days ?? null} />
           </Stack>
         </Paper>
-
-        {/* Reserved for the case list, filters and search (next steps). */}
-        <Box sx={{ minHeight: '60vh', mt: 3 }} />
       </Box>
+
+      <Box component="section" sx={{ px: 3, flex: '0 0 auto', height: '10vh', minHeight: 'fit-content', boxSizing: 'border-box' }}>
+        <CaseFilters />
+      </Box>
+
+      {/* Results table goes here (next step). */}
+      <Box component="section" sx={{ p: 3, height: '50vh', boxSizing: 'border-box', flex: '0 0 auto' }} />
     </Box>
   );
 }
